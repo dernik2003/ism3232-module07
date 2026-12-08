@@ -69,6 +69,26 @@ def all_repairs(db_file):
     )
 
 
+def repairs_by_status(db_file):
+    """Count current repair tickets in each status."""
+    return query_all(
+        db_file,
+        "SELECT status, COUNT(*) AS repairs FROM repairs GROUP BY status ORDER BY status",
+    )
+
+
+def all_parts(db_file):
+    """Show the current parts inventory in name order."""
+    return query_all(db_file, "SELECT name, stock, price FROM parts ORDER BY name")
+
+
+def set_part_stock(db_file, name, stock):
+    """Set the on-hand quantity for the selected part."""
+    if type(stock) is not int or stock < 0:
+        raise ValueError("Stock must be a nonnegative whole number.")
+    change(db_file, "UPDATE parts SET stock = ? WHERE name = ?", (stock, name))
+
+
 def add_change_request(db_file, ticket_id, new_value):
     """File a valid change, reusing an identical request that is still waiting."""
     validate_pickup_date(new_value)
