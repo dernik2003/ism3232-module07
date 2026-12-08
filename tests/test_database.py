@@ -188,3 +188,32 @@ def test_two_staff_decisions_cannot_disagree_with_pickup_date(tmp_path):
     expected = "2026-12-01" if status == "approved" else "2026-11-20"
     assert status in {"approved", "rejected"}
     assert database.find_repair(db_file, "R200")["pickup_date"] == expected
+
+
+def test_repairs_by_status_counts_tickets(tmp_path):
+    db_file = make_db(tmp_path)
+    assert database.repairs_by_status(db_file) == [
+        {"status": "in repair", "repairs": 2},
+        {"status": "ready", "repairs": 2},
+        {"status": "waiting for parts", "repairs": 1},
+    ]
+
+
+def test_set_part_stock_changes_the_selected_part(tmp_path):
+    db_file = make_db(tmp_path)
+    database.set_part_stock(db_file, "inner tube", 0)
+    assert database.find_part(db_file, "inner tube") == {
+        "name": "inner tube",
+        "stock": 0,
+        "price": 8.0,
+    }
+
+
+def test_stock_edit_leaves_other_parts_unchanged(tmp_path):
+    db_file = make_db(tmp_path)
+    before = database.all_parts(db_file)
+    database.set_part_stock(db_file, "brake pads", 15)
+    after = database.all_parts(db_file)
+    assert [part for part in after if part["name"] != "brake pads"] == [
+        part for part in before if part["name"] != "brake pads"
+    ]
